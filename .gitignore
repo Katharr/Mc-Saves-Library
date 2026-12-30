@@ -1,0 +1,14 @@
+﻿saves/
+tools/
+.venv/
+cache/
+dist/
+delete/
+__pycache__/
+config.json
+user_overrides.json
+.scratch/
+AGENTS.md
+docs/agents/
+*.zip
+*.jar

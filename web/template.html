@@ -1,0 +1,2056 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mc-Saves-Library · Minecraft 存档可视化归档库</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --bg-elev: #111827;
+    --card: #151f33;
+    --card-hover: #1b2842;
+    --border: rgba(148,163,184,0.16);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #34d399;
+    --accent-dim: rgba(52,211,153,0.14);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245,158,11,0.15);
+    --sky: #38bdf8;
+    --sky-dim: rgba(56,189,248,0.14);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167,139,250,0.15);
+    --rose: #fb7185;
+    --rose-dim: rgba(251,113,133,0.15);
+    --shadow: 0 14px 34px rgba(0,0,0,0.42);
+    --radius: 16px;
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9;
+    --bg-elev: #ffffff;
+    --card: #ffffff;
+    --card-hover: #f8fafc;
+    --border: rgba(15,23,42,0.12);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #059669;
+    --accent-dim: rgba(5,150,105,0.12);
+    --amber: #d97706;
+    --amber-dim: rgba(217,119,6,0.12);
+    --sky: #0284c7;
+    --sky-dim: rgba(2,132,199,0.12);
+    --purple: #7c3aed;
+    --purple-dim: rgba(124,58,237,0.12);
+    --rose: #e11d48;
+    --rose-dim: rgba(225,29,72,0.12);
+    --shadow: 0 10px 28px rgba(15,23,42,0.10);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+
+  .container { max-width: 1420px; margin: 0 auto; padding: 24px 20px 64px; }
+
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    padding-bottom: 18px; border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand-logo {
+    width: 46px; height: 46px; border-radius: 13px;
+    background: linear-gradient(135deg, #10b981 0%, #059669 55%, #0f766e 100%);
+    display: grid; place-items: center;
+    box-shadow: 0 6px 18px rgba(16,185,129,0.3);
+    font-size: 20px; font-weight: 800; color: #fff; border: 2px solid rgba(255,255,255,0.22);
+  }
+  .brand h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  .badge-demo {
+    font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+    background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,158,11,0.35);
+  }
+  .badge-conn {
+    font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+    background: rgba(148,163,184,0.14); color: var(--muted); border: 1px solid var(--border);
+  }
+  .badge-conn.live { background: var(--accent-dim); color: var(--accent); border-color: rgba(52,211,153,0.4); }
+  .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  .btn {
+    cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text);
+    padding: 8px 13px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px; transition: all .15s ease;
+    text-decoration: none;
+  }
+  .btn:hover:not(:disabled) { background: var(--card-hover); border-color: var(--accent); text-decoration: none; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #052e16; border-color: transparent; }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent); color: #052e16; }
+  .btn-amber { background: var(--amber-dim); color: var(--amber); border-color: rgba(245,158,11,0.42); }
+  .btn-amber:hover:not(:disabled) { background: rgba(245,158,11,0.24); border-color: var(--amber); }
+  .btn-danger { background: var(--rose); color: #fff; border-color: transparent; }
+  .btn-danger:hover:not(:disabled) { filter: brightness(1.08); background: var(--rose); color: #fff; border-color: transparent; }
+  .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 8px; }
+
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px; margin: 18px 0;
+  }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px 16px; }
+  .kpi .label { font-size: 11.5px; color: var(--muted); }
+  .kpi .val { font-size: 23px; font-weight: 800; margin-top: 2px; letter-spacing: -0.02em; }
+  .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .filter-bar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    margin-bottom: 18px;
+  }
+  .filter-select {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 6px 10px; font-size: 12.5px; font-family: inherit;
+    outline: none; cursor: pointer;
+  }
+  .filter-select:focus { border-color: var(--accent); }
+  .filter-label { font-size: 11.5px; color: var(--muted); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+  .search-wrap { position: relative; flex: 1; min-width: 240px; max-width: 420px; }
+  .search-wrap input {
+    width: 100%; padding: 9px 14px 9px 36px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 13px; outline: none;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-wrap::before {
+    content: "⌕"; position: absolute; left: 12px; top: 50%; transform: translateY(-54%);
+    color: var(--muted); font-size: 17px; pointer-events: none;
+  }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .pill {
+    cursor: pointer; padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--card); color: var(--muted); transition: all .15s;
+  }
+  .pill:hover { color: var(--text); border-color: var(--accent); }
+  .pill.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(365px, 1fr)); gap: 18px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; cursor: pointer; display: flex; flex-direction: column;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: rgba(52,211,153,0.48); }
+  .card-media { position: relative; aspect-ratio: 16 / 10; background: #090e1a; overflow: hidden; }
+  .card-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
+  .card:hover .card-media img { transform: scale(1.03); }
+  .card-media .no-img { width: 100%; height: 100%; display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+  .overlay-tl { position: absolute; top: 10px; left: 10px; display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  .overlay-tr { position: absolute; top: 10px; right: 10px; }
+  .overlay-bl { position: absolute; bottom: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .chip-dark {
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    background: rgba(9,14,26,0.80); color: #f8fafc; border: 1px solid rgba(255,255,255,0.14);
+    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 7px;
+  }
+  .chip-idx { background: rgba(16,185,129,0.92); color: #022c22; border-color: transparent; }
+  .save-icon { width: 34px; height: 34px; border-radius: 7px; image-rendering: pixelated; border: 2px solid rgba(255,255,255,0.35); box-shadow: 0 4px 10px rgba(0,0,0,0.45); }
+
+  .card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .card-head-text { min-width: 0; flex: 1; }
+  .card-del-btn {
+    cursor: pointer; flex-shrink: 0; padding: 3px 9px; border-radius: 8px;
+    font-size: 11.5px; font-weight: 600; color: var(--muted);
+    background: transparent; border: 1px solid rgba(251,113,133,0.32);
+    transition: all .15s ease;
+  }
+  .card-del-btn:hover { background: var(--rose-dim); color: var(--rose); border-color: var(--rose); }
+  .card-title { margin: 0; font-size: 17px; font-weight: 700; word-break: break-word; }
+  .card-sub { font-size: 11px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; margin-top: 1px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; border: 1px solid transparent; }
+  .tag-green { background: var(--accent-dim); color: var(--accent); }
+  .tag-amber { background: var(--amber-dim); color: var(--amber); }
+  .tag-sky { background: var(--sky-dim); color: var(--sky); }
+  .tag-purple { background: var(--purple-dim); color: var(--purple); }
+  .tag-rose { background: var(--rose-dim); color: var(--rose); }
+  .tag-muted { background: rgba(148,163,184,0.13); color: var(--muted); }
+  .cat-pill { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+
+  .note-snippet {
+    font-size: 12px; color: var(--amber); background: var(--amber-dim);
+    border-left: 3px solid var(--amber); padding: 4px 8px; border-radius: 0 6px 6px 0;
+  }
+  .meta-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    padding: 8px 10px; border-radius: 10px; background: rgba(148,163,184,0.06);
+    border: 1px solid var(--border); font-size: 12px;
+  }
+  .meta-cell .k { font-size: 10px; color: var(--muted); }
+  .meta-cell .v { font-weight: 700; }
+
+  .card-footer {
+    margin-top: auto; display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+    padding-top: 6px; border-top: 1px dashed var(--border); font-size: 12px;
+  }
+  .player-chip {
+    background: var(--sky-dim); color: var(--sky); padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .player-chip small { opacity: 0.78; font-weight: 500; }
+  .seed-btn {
+    cursor: pointer; background: transparent; border: 1px dashed var(--border); color: var(--muted);
+    font-family: ui-monospace, Consolas, monospace; font-size: 11px; padding: 2px 7px; border-radius: 6px;
+    margin-left: auto;
+  }
+  .seed-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2,6,23,0.82); backdrop-filter: blur(5px);
+    display: none; align-items: center; justify-content: center; padding: 14px; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 18px;
+    width: min(1320px, 100%); height: min(92vh, 920px); display: flex; flex-direction: column;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.65); overflow: hidden;
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 13px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .modal-title-group { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .modal-title-group h2 { margin: 0; font-size: 19px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .modal-title-group .sub { font-size: 12px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+  .close-btn {
+    cursor: pointer; width: 34px; height: 34px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 18px;
+  }
+  .close-btn:hover { border-color: var(--rose); color: var(--rose); }
+
+  .tabs { display: flex; gap: 4px; padding: 0 20px; border-bottom: 1px solid var(--border); background: rgba(148,163,184,0.03); flex-shrink: 0; }
+  .tab { cursor: pointer; padding: 10px 16px; font-size: 13px; font-weight: 700; color: var(--muted); border-bottom: 2px solid transparent; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .modal-body { padding: 14px 18px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+  /* Interactive Map Tab */
+  .map-toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; flex-shrink: 0;
+  }
+  .map-dim-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .map-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .coverage-badge {
+    font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .coverage-badge.full { background: var(--accent-dim); color: var(--accent); border-color: rgba(52,211,153,0.4); }
+  .coverage-badge.hotspots { background: var(--amber-dim); color: var(--amber); border-color: rgba(245,158,11,0.4); }
+
+  .map-workspace {
+    display: grid; grid-template-columns: 1fr 290px; gap: 12px; flex: 1; min-height: 460px;
+  }
+  @media (max-width: 960px) { .map-workspace { grid-template-columns: 1fr; } }
+  .map-iframe-wrap {
+    position: relative; background: #0b1120; border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden; min-height: 460px;
+  }
+  .map-iframe-wrap iframe {
+    width: 100%; height: 100%; min-height: 460px; border: 0; display: block; background: #0b1120;
+  }
+  .map-sidebar {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    max-height: 100%;
+  }
+  .marker-group-title {
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    padding-bottom: 4px; border-bottom: 1px solid var(--border); margin-bottom: 6px;
+  }
+  .marker-item {
+    display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; border-radius: 9px;
+    border: 1px solid var(--border); background: rgba(148,163,184,0.05);
+    cursor: pointer; transition: all .14s ease; margin-bottom: 5px;
+  }
+  .marker-item:hover { border-color: var(--accent); background: var(--accent-dim); }
+  .marker-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; border: 1.5px solid #fff; }
+  .marker-dot.spawn { background: #34d399; }
+  .marker-dot.base { background: #f59e0b; }
+  .marker-dot.farm { background: #a78bfa; }
+  .marker-dot.bed { background: #fb7185; }
+  .marker-dot.player { background: #38bdf8; }
+  .marker-info { min-width: 0; flex: 1; }
+  .marker-label { font-size: 12.5px; font-weight: 700; display: flex; justify-content: space-between; gap: 6px; }
+  .marker-coord { font-size: 11px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+  .marker-desc { font-size: 10.5px; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+  .marker-tp {
+    cursor: pointer; font-size: 10px; padding: 2px 5px; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--bg-elev); color: var(--muted); flex-shrink: 0;
+  }
+  .marker-tp:hover { border-color: var(--accent); color: var(--accent); }
+
+  .map-stage-fallback {
+    position: relative; background: #070b14; border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden; display: grid; place-items: center; min-height: 360px; flex: 1;
+  }
+  .map-stage-fallback img { max-width: 100%; max-height: 60vh; cursor: zoom-in; }
+
+  /* Players Layout */
+  .players-layout { display: grid; grid-template-columns: 270px 1fr; gap: 16px; }
+  @media (max-width: 900px) { .players-layout { grid-template-columns: 1fr; } }
+  .player-list { display: flex; flex-direction: column; gap: 6px; max-height: 68vh; overflow-y: auto; }
+  .plist-section { font-size: 11px; font-weight: 700; color: var(--muted); margin: 8px 0 2px; display: flex; align-items: center; justify-content: space-between; }
+  .p-item {
+    cursor: pointer; padding: 9px 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--card); transition: all .15s;
+  }
+  .p-item:hover { border-color: var(--accent); }
+  .p-item.active { border-color: var(--accent); background: var(--accent-dim); }
+  .p-item.bot { opacity: 0.72; }
+  .p-item .pname { font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .p-item .pmeta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .p-detail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .p-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .p-card h4 { margin: 0 0 10px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .stat-row { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+  .stat-box { background: rgba(148,163,184,0.08); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; }
+  .stat-box .sk { font-size: 10px; color: var(--muted); }
+  .stat-box .sv { font-weight: 700; }
+
+  /* Authentic Vanilla Minecraft GUI */
+  .mc-gui-row { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+  .mc-gui {
+    display: inline-block;
+    background: #C6C6C6;
+    border-top: 3px solid #FFFFFF;
+    border-left: 3px solid #FFFFFF;
+    border-right: 3px solid #555555;
+    border-bottom: 3px solid #555555;
+    box-shadow: 0 0 0 2px #000000, 0 10px 26px rgba(0,0,0,0.45);
+    border-radius: 3px;
+    padding: 12px 14px 14px;
+    color: #3F3F3F;
+    font-family: "Microsoft YaHei", "PingFang SC", ui-monospace, Consolas, sans-serif;
+    user-select: none;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .mc-gui-title {
+    font-size: 13px; font-weight: 700; color: #3F3F3F; margin: 0 0 8px 2px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .mc-gui-section-label { font-size: 11px; font-weight: 700; color: #4A4A4A; margin: 10px 0 4px 2px; }
+  .mc-equip-row { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; }
+  .mc-equip-gap { width: 16px; height: 44px; flex-shrink: 0; }
+  .mc-grid { display: grid; grid-template-columns: repeat(9, 44px); gap: 2px; }
+  .mc-hotbar-gap { height: 10px; }
+
+  .mc-slot {
+    position: relative;
+    width: 44px; height: 44px;
+    background: #8B8B8B;
+    border-top: 2px solid #373737;
+    border-left: 2px solid #373737;
+    border-right: 2px solid #FFFFFF;
+    border-bottom: 2px solid #FFFFFF;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .mc-slot.filled:hover::after {
+    content: ""; position: absolute; inset: 0; background: rgba(255,255,255,0.30); pointer-events: none; z-index: 4;
+  }
+  .mc-slot.shulker { cursor: pointer; }
+  .mc-slot.shulker:hover { box-shadow: inset 0 0 0 2px #38bdf8; }
+  .mc-slot-placeholder {
+    font-size: 10px; font-weight: 700; color: rgba(55,55,55,0.58); text-align: center; line-height: 1.1; pointer-events: none;
+  }
+  .mc-item-img {
+    width: 34px; height: 34px; image-rendering: pixelated; object-fit: contain;
+    position: relative; z-index: 1; pointer-events: none;
+    filter: drop-shadow(0 1px 0 rgba(0,0,0,0.35));
+  }
+  .mc-item-fallback {
+    width: 32px; height: 32px; border-radius: 4px; background: #475569; color: #f8fafc;
+    font-size: 9px; font-weight: 700; display: grid; place-items: center; text-align: center;
+    line-height: 1.05; padding: 1px; z-index: 1; pointer-events: none;
+  }
+  .mc-enchant-glint {
+    position: absolute; inset: 0; pointer-events: none; z-index: 2; mix-blend-mode: screen; opacity: 0.45;
+    background: linear-gradient(125deg, transparent 15%, rgba(185,100,255,0.92) 45%, rgba(230,170,255,0.95) 52%, transparent 80%);
+    background-size: 240% 240%;
+    animation: mcGlint 2.8s linear infinite;
+  }
+  @keyframes mcGlint {
+    0% { background-position: 160% 0%; }
+    100% { background-position: -80% 100%; }
+  }
+  .mc-count {
+    position: absolute; right: 2px; bottom: 0px; z-index: 3; pointer-events: none;
+    font-family: ui-monospace, Consolas, monospace; font-size: 14px; font-weight: 800; line-height: 1;
+    color: #FFFFFF; text-shadow: 2px 2px 0 #3F3F3F, 1px 1px 0 #2A2A2A;
+  }
+  .mc-shulker-badge {
+    position: absolute; left: 2px; top: 2px; z-index: 3; pointer-events: none;
+    background: rgba(16,0,16,0.82); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.65);
+    font-size: 9px; font-weight: 700; padding: 0 3px; border-radius: 3px; line-height: 1.25;
+    font-family: ui-monospace, Consolas, monospace;
+  }
+  .mc-hint-bar {
+    font-size: 11.5px; color: var(--muted); margin-top: 8px;
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  }
+
+  /* Authentic MC Black-Background Purple-Bordered Tooltip */
+  #mcTooltip {
+    position: fixed; display: none; pointer-events: none; z-index: 400;
+    max-width: 310px;
+    background: rgba(16, 0, 16, 0.95);
+    border: 2px solid #28007F;
+    box-shadow: 0 0 0 2px rgba(16, 0, 16, 0.95), inset 0 0 0 1px rgba(80, 0, 255, 0.68), 0 10px 26px rgba(0,0,0,0.65);
+    border-radius: 3px;
+    padding: 7px 10px;
+    color: #FFFFFF;
+    font-size: 12.5px;
+    line-height: 1.4;
+    font-family: "Microsoft YaHei", "PingFang SC", ui-monospace, Consolas, sans-serif;
+  }
+  .tt-title { font-weight: 700; font-size: 13.5px; color: #FFFFFF; }
+  .tt-title.enchanted { color: #55FFFF; }
+  .tt-title.custom { font-style: italic; color: #FFFF55; }
+  .tt-sub { font-size: 11.5px; color: #AAAAAA; }
+  .tt-ench { color: #C084FC; font-size: 12px; }
+  .tt-shulker-cta { color: #55FFFF; font-size: 11.5px; margin-top: 4px; font-weight: 700; }
+  .tt-shulker-line { color: #CBD5E1; font-size: 11.5px; }
+  .tt-meta { color: #6B7280; font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; margin-top: 4px; }
+
+  /* Shulker Box 27-Slot Popup */
+  .shulker-backdrop {
+    position: fixed; inset: 0; background: rgba(2,6,23,0.72); backdrop-filter: blur(3px);
+    display: none; align-items: center; justify-content: center; padding: 18px; z-index: 250;
+  }
+  .shulker-backdrop.open { display: flex; }
+
+  /* Soft Delete Confirmation Dialog */
+  .confirm-backdrop {
+    position: fixed; inset: 0; background: rgba(2,6,23,0.76); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 18px; z-index: 350;
+  }
+  .confirm-backdrop.open { display: flex; }
+  .confirm-dialog {
+    width: min(480px, 100%); background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px 22px; box-shadow: 0 24px 64px rgba(0,0,0,0.62);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .confirm-dialog h3 { margin: 0; font-size: 17px; font-weight: 800; color: var(--text); }
+  .confirm-detail {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; font-size: 12.5px; display: flex; flex-direction: column; gap: 4px;
+    word-break: break-all;
+  }
+  .confirm-detail strong { color: var(--text); }
+  .confirm-detail .dest { color: var(--muted); font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+  .confirm-warn {
+    font-size: 12px; color: var(--amber); background: var(--amber-dim);
+    border: 1px solid rgba(245,158,11,0.35); border-radius: 8px; padding: 8px 10px;
+  }
+  .confirm-error {
+    font-size: 12px; color: var(--rose); background: var(--rose-dim);
+    border: 1px solid rgba(251,113,133,0.4); border-radius: 8px; padding: 8px 10px;
+    word-break: break-word;
+  }
+  .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+
+  /* Import dialog */
+  .import-dialog {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 16px;
+    width: min(820px, 100%); max-height: 88vh; display: flex; flex-direction: column;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.7); overflow: hidden;
+  }
+  .import-body { padding: 16px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .import-input-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .import-input-row input[type="text"] {
+    flex: 1; min-width: 240px; background: var(--card); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px;
+    font-size: 13px; font-family: ui-monospace, Consolas, monospace; outline: none;
+  }
+  .import-input-row input[type="text"]:focus { border-color: var(--accent); }
+  .import-tip {
+    font-size: 12px; color: var(--muted); background: rgba(148,163,184,0.08);
+    border: 1px solid var(--border); border-radius: 9px; padding: 7px 11px;
+  }
+  .import-list { display: flex; flex-direction: column; gap: 8px; }
+  .import-row {
+    background: var(--card); border: 1px solid var(--border); border-radius: 11px;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .import-row.dup { border-color: rgba(245,158,11,0.45); }
+  .import-row.failed { border-color: rgba(251,113,133,0.45); }
+  .import-row.done { border-color: rgba(52,211,153,0.45); }
+  .import-row-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .import-row-head input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); }
+  .import-row-title { font-weight: 700; font-size: 13.5px; }
+  .import-row-meta { font-size: 11.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .import-target-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .import-target-wrap input[type="text"] {
+    flex: 1; min-width: 220px; background: var(--bg-elev); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px;
+    font-size: 12.5px; font-family: ui-monospace, Consolas, monospace;
+  }
+  .import-stage {
+    font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    background: rgba(148,163,184,0.14); color: var(--muted);
+  }
+  .import-stage.active { background: var(--sky-dim); color: var(--sky); }
+  .import-stage.done { background: var(--accent-dim); color: var(--accent); }
+  .import-stage.failed { background: var(--rose-dim); color: var(--rose); }
+  .import-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 20px; border-top: 1px solid var(--border); background: rgba(148,163,184,0.03);
+  }
+  .shulker-close-btn {
+    cursor: pointer; background: #A8A8A8; color: #1f2937;
+    border-top: 2px solid #FFFFFF; border-left: 2px solid #FFFFFF;
+    border-right: 2px solid #555555; border-bottom: 2px solid #555555;
+    width: 24px; height: 24px; font-weight: 900; font-size: 14px; line-height: 1;
+    display: grid; place-items: center;
+  }
+  .shulker-close-btn:hover { background: #dc2626; color: #fff; }
+  .shulker-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .shulker-head img { width: 22px; height: 22px; image-rendering: pixelated; }
+
+  /* Edit panel in Info tab */
+  .edit-panel {
+    background: var(--card); border: 1px solid rgba(52,211,153,0.35); border-radius: 12px; padding: 14px 16px;
+    margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .edit-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .edit-row label { font-size: 12px; font-weight: 700; color: var(--muted); min-width: 72px; }
+  .edit-row select, .edit-row input, .edit-panel textarea {
+    background: var(--bg-elev); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px; font-size: 13px; font-family: inherit;
+  }
+  .edit-panel textarea { width: 100%; min-height: 68px; resize: vertical; }
+
+  .info-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .info-table th, .info-table td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .info-table th { color: var(--muted); width: 165px; font-weight: 600; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; }
+  pre.readme-box {
+    white-space: pre-wrap; word-break: break-word; background: rgba(148,163,184,0.06);
+    border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-size: 12.5px;
+    font-family: ui-monospace, Consolas, "Microsoft YaHei", monospace; margin: 0;
+  }
+
+  .lightbox {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.92);
+    display: none; align-items: center; justify-content: center; z-index: 300; cursor: zoom-out; padding: 20px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 96vw; max-height: 94vh; object-fit: contain; border-radius: 8px; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #10b981; color: #022c22; font-weight: 700; font-size: 13px;
+    padding: 8px 16px; border-radius: 999px; opacity: 0; pointer-events: none;
+    transition: all .2s ease; z-index: 500;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .muted-note { color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <div class="brand-logo">MC</div>
+      <div>
+        <h1>
+          Mc-Saves-Library
+          <span class="badge-demo" id="modeBadge">Demo v3</span>
+          <span class="badge-conn" id="connBadge">纯离线静态模式</span>
+        </h1>
+        <p id="headerSub">离线 Minecraft 存档可视化归档库</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" id="importBtn" style="display:none;" title="从本机文件夹复制导入新存档">+ 导入存档</button>
+      <button class="btn" id="exportOverridesBtn" style="display:none;" title="导出手动分类与别名到 user_overrides.json">↓ 导出配置</button>
+      <button class="btn" id="themeBtn" title="切换深浅色">◐ 主题</button>
+    </div>
+  </header>
+
+  <section class="kpi-grid" id="kpiGrid"></section>
+
+  <section class="toolbar">
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="搜索存档名、分类、备注、版本、种子、真名 ID..." />
+    </div>
+    <div class="filters" id="filterPills"></div>
+  </section>
+  <section class="filter-bar">
+    <label class="filter-label">版本
+      <select class="filter-select" id="versionFilter"><option value="all">全部版本</option></select>
+    </label>
+    <label class="filter-label">模式
+      <select class="filter-select" id="modeFilter"><option value="all">全部模式</option></select>
+    </label>
+    <label class="filter-label">玩家库
+      <select class="filter-select" id="playerFilter"><option value="all">全部玩家</option></select>
+    </label>
+    <label class="filter-label">排序
+      <select class="filter-select" id="sortSelect">
+        <option value="newest">最新导入</option>
+        <option value="index">编号顺序</option>
+        <option value="last_played">最近游玩</option>
+        <option value="playtime">游玩时长</option>
+        <option value="size">存档体积</option>
+      </select>
+    </label>
+    <button class="btn btn-sm" id="resetFiltersBtn" style="display:none;">重置筛选</button>
+  </section>
+
+  <main class="grid" id="cardsGrid"></main>
+  <div class="empty-state" id="emptyState" style="display:none;">没有匹配筛选条件的存档。</div>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div class="modal-title-group">
+        <img id="modalIcon" class="save-icon" style="display:none;" alt="" />
+        <div>
+          <h2 id="modalTitle"></h2>
+          <div class="sub" id="modalSub"></div>
+        </div>
+      </div>
+      <button class="close-btn" id="modalClose" aria-label="关闭">×</button>
+    </div>
+    <div class="tabs" id="modalTabs">
+      <div class="tab active" data-tab="map">交互地图</div>
+      <div class="tab" data-tab="players">玩家与背包</div>
+      <div class="tab" data-tab="info">分类、备注与详情</div>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="shulker-backdrop" id="shulkerBackdrop">
+  <div class="mc-gui" role="dialog" aria-modal="true" id="shulkerGui" style="min-width: 444px;">
+    <div class="mc-gui-title">
+      <div class="shulker-head">
+        <img id="shulkerIcon" alt="" style="display:none;" />
+        <span id="shulkerTitle">潜影盒</span>
+      </div>
+      <button class="shulker-close-btn" id="shulkerClose" aria-label="关闭">×</button>
+    </div>
+    <div class="mc-grid" id="shulkerGrid"></div>
+  </div>
+</div>
+
+<div class="confirm-backdrop" id="deleteConfirmBackdrop">
+  <div class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delDialogTitle">
+    <h3 id="delDialogTitle">确认软删除此存档？</h3>
+    <div class="confirm-detail">
+      <div><strong id="delTargetName"></strong></div>
+      <div class="dest" id="delTargetMeta"></div>
+      <div class="dest" id="delTargetDest"></div>
+    </div>
+    <div class="muted-note">确认后该卡片会从网页移除，自动清理对应的地图瓦片与封面缓存，并将真实存档文件夹移动到项目目录下的 <code>delete</code> 文件夹中，你可以稍后手动恢复或彻底删除。</div>
+    <div class="confirm-warn" id="delSizeWarn" style="display:none;"></div>
+    <div class="confirm-warn" id="delOfflineWarn" style="display:none;"></div>
+    <div class="confirm-error" id="delErrorBox" style="display:none;"></div>
+    <div class="confirm-actions">
+      <button class="btn btn-sm" id="delCancelBtn">取消</button>
+      <button class="btn btn-danger btn-sm" id="delConfirmBtn">确认移至 delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-backdrop" id="importBackdrop">
+  <div class="import-dialog" role="dialog" aria-modal="true" aria-labelledby="importDialogTitle">
+    <div class="modal-header">
+      <div>
+        <h2 id="importDialogTitle" style="margin:0;font-size:18px;">导入存档（冷备份复制入库）</h2>
+        <div class="sub" style="font-size:12px;color:var(--muted);">源文件夹保持只读不动，将完整复制至归档库并执行 NBT 解析、UUID 解析、2D 交互地图渲染与图标提取。</div>
+      </div>
+      <button class="close-btn" id="importCloseBtn" aria-label="关闭">×</button>
+    </div>
+    <div class="import-body">
+      <div class="import-input-row">
+        <button class="btn btn-primary btn-sm" id="importPickBtn">选择本机文件夹</button>
+        <input type="text" id="importPathInput" placeholder="或粘贴本机存档文件夹 / .minecraft/saves 路径…" />
+        <button class="btn btn-sm" id="importScanBtn">扫描</button>
+      </div>
+      <div class="import-tip">💡 若存档为压缩包，请先解压后再选择文件夹。支持单世界目录或包含多个世界的父目录批量导入。</div>
+      <div class="confirm-error" id="importErrorBox" style="display:none;"></div>
+      <div id="importSelectionBar" style="display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <span class="muted-note" id="importSummaryText"></span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm" id="importSelectAllBtn">全选</button>
+          <button class="btn btn-sm" id="importSelectNoneBtn">全不选</button>
+        </div>
+      </div>
+      <div class="import-list" id="importList"></div>
+    </div>
+    <div class="import-footer">
+      <span class="muted-note" id="importFooterHint">请选择或扫描包含 level.dat 的文件夹。</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sm" id="importResetBtn" style="display:none;">返回扫描</button>
+        <button class="btn btn-sm" id="importCancelBtn">关闭</button>
+        <button class="btn btn-primary btn-sm" id="importStartBtn" disabled>开始复制并导入</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="mcTooltip"></div>
+<div class="lightbox" id="lightbox"><img id="lightboxImg" alt="放大预览" /></div>
+<div class="toast" id="toast">已保存</div>
+
+<script>window.__ARCHIVE_DATA__ = /*__DATA_PLACEHOLDER__*/null;</script>
+<script>
+(function() {
+  const DEFAULT_CATEGORIES = ['真人游玩档', '红石/工程模板', '空岛/下载地图', '新建/测试档'];
+  const LOCAL_KEY = 'mc_saves_library_overrides_v3';
+
+  let DATA = window.__ARCHIVE_DATA__;
+  if (!DATA) {
+    document.getElementById('cardsGrid').innerHTML = '<div class="empty-state">未加载到存档数据。</div>';
+    return;
+  }
+
+  let ICON_SET = new Set(DATA.icons || []);
+  let SLOT_ITEM_REGISTRY = new Map(); // slotUid -> item object
+
+  const state = {
+    query: '',
+    filter: 'all',
+    versionFilter: 'all',
+    modeFilter: 'all',
+    playerFilter: 'all',
+    sortBy: 'newest',
+    serverLive: false,
+    overrides: { uuid_aliases: {}, saves: {} },
+    currentSave: null,
+    currentTab: 'map',
+    currentMapKey: null,
+    currentPlayerIdx: 0,
+    showBots: false,
+    pendingFlyTo: null,
+    deleteDir: 'delete',
+    sameDrive: false,
+    pendingDeleteSave: null,
+    deleting: false,
+    importCandidates: [],
+    importRunning: false,
+    importJob: null,
+    importPollTimer: null,
+    importPollErrors: 0,
+  };
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function shortId(itemId) {
+    return String(itemId || '').split(':').pop();
+  }
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  function copyText(txt, label) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(txt).then(() => showToast(`已复制${label || ''}`)).catch(() => fallbackCopy(txt, label));
+    } else { fallbackCopy(txt, label); }
+  }
+  function fallbackCopy(txt, label) {
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast(`已复制${label || ''}`); } catch(e) {}
+    ta.remove();
+  }
+  function formatSize(mb) {
+    return mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : mb.toFixed(1) + ' MB';
+  }
+  function catTagClass(cat) {
+    if (cat === '真人游玩档') return 'tag-green';
+    if (cat === '红石/工程模板') return 'tag-purple';
+    if (cat === '空岛/下载地图') return 'tag-amber';
+    if (cat === '新建/测试档') return 'tag-muted';
+    return 'tag-sky';
+  }
+
+  function applyLocalOverridesToData() {
+    const aliases = state.overrides.uuid_aliases || {};
+    const sovs = state.overrides.saves || {};
+    for (const s of DATA.saves) {
+      const ov = sovs[s.id] || {};
+      if (ov.category) s.category = ov.category;
+      if (typeof ov.note === 'string') s.note = ov.note;
+      if (ov.cover_file) s.cover_file = ov.cover_file;
+      for (const p of (s.players || [])) {
+        const uid = p.uuid.toLowerCase();
+        if (aliases[uid]) {
+          p.name = aliases[uid]; p.source = 'alias'; p.is_real = true; p.is_bot = false;
+        }
+      }
+    }
+  }
+
+  async function detectServer() {
+    if (location.protocol.startsWith('http')) {
+      try {
+        const r = await fetch('/api/status', { cache: 'no-store' });
+        if (r.ok) {
+          const st = await r.json();
+          state.serverLive = !!st.server;
+          if (st.delete_dir) state.deleteDir = st.delete_dir;
+          state.sameDrive = !!st.same_drive;
+          const ovr = await fetch('/api/overrides', { cache: 'no-store' });
+          if (ovr.ok) state.overrides = await ovr.json();
+          const dr = await fetch('/api/data', { cache: 'no-store' });
+          if (dr.ok) {
+            DATA = await dr.json();
+            ICON_SET = new Set(DATA.icons || []);
+          }
+          await syncRunningImportStatus();
+          updateConnBadge();
+          renderAll();
+          return;
+        }
+      } catch(e) {}
+    }
+    try {
+      const cached = localStorage.getItem(LOCAL_KEY);
+      if (cached) {
+        state.overrides = JSON.parse(cached);
+        applyLocalOverridesToData();
+      }
+    } catch(e) {}
+    updateConnBadge();
+  }
+
+  function updateConnBadge() {
+    const b = document.getElementById('connBadge');
+    const exp = document.getElementById('exportOverridesBtn');
+    const imp = document.getElementById('importBtn');
+    if (state.serverLive) {
+      b.textContent = '本地服务已连接 · 自动保存';
+      b.classList.add('live');
+      exp.style.display = 'none';
+      if (imp) imp.style.display = 'inline-flex';
+    } else {
+      b.textContent = '纯离线静态模式（可暂存浏览器）';
+      b.classList.remove('live');
+      exp.style.display = 'inline-flex';
+      if (imp) imp.style.display = 'none';
+    }
+  }
+
+  async function persistOverrides(toastMsg) {
+    if (state.serverLive) {
+      try {
+        const r = await fetch('/api/overrides', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state.overrides),
+        });
+        if (r.ok) {
+          const res = await r.json();
+          if (res.data) {
+            DATA = res.data;
+            ICON_SET = new Set(DATA.icons || []);
+            if (state.currentSave) {
+              state.currentSave = DATA.saves.find(x => x.id === state.currentSave.id) || state.currentSave;
+            }
+          }
+          showToast(toastMsg || '已保存到 user_overrides.json');
+          renderAll();
+          return;
+        }
+      } catch(e) {}
+    }
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state.overrides)); } catch(e) {}
+    applyLocalOverridesToData();
+    showToast((toastMsg || '已暂存到浏览器') + '（静态模式）');
+    renderAll();
+  }
+
+  function allCategories() {
+    const set = new Set(DEFAULT_CATEGORIES);
+    for (const s of DATA.saves) if (s.category) set.add(s.category);
+    return Array.from(set);
+  }
+
+  function renderHeaderAndKPIs() {
+    const saves = DATA.saves || [];
+    document.getElementById('modeBadge').textContent = DATA.mode === 'demo'
+      ? `Demo v3 · ${saves.length} 个多人存档`
+      : `完整图库 · ${saves.length} 个存档`;
+    document.getElementById('headerSub').textContent =
+      `生成于 ${DATA.updated_at || DATA.generated_at} · 源目录：${DATA.saves_dir}`;
+
+    const totalMb = saves.reduce((a, s) => a + (s.size_mb || 0), 0);
+    const totalHours = saves.reduce((a, s) => a + (s.playtime_hours || 0), 0);
+    const mapDims = saves.reduce((a, s) => a + (s.maps || []).length, 0);
+    const iconCount = (DATA.icons || []).length;
+
+    document.getElementById('kpiGrid').innerHTML = [
+      ['归档世界数', saves.length, `共 ${saves.filter(s => s.category === '真人游玩档').length} 个真人游玩档`],
+      ['总占用体积', formatSize(totalMb), '原存档只读未改动'],
+      ['累计世界时长', totalHours.toFixed(1) + ' h', '世界时钟 tick 换算'],
+      ['交互地图数', mapDims, '仅渲染多簇热点区域'],
+      ['原版物品图标', iconCount, '提取自 minecraft.jar'],
+    ].map(([l, v, s]) => `
+      <div class="kpi"><div class="label">${esc(l)}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>
+    `).join('');
+
+    const cats = ['all', ...allCategories()];
+    document.getElementById('filterPills').innerHTML = cats.map(c =>
+      `<button class="pill ${state.filter === c ? 'active' : ''}" data-filter="${esc(c)}">${c === 'all' ? '全部' : esc(c)}</button>`
+    ).join('');
+    document.querySelectorAll('#filterPills .pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.dataset.filter;
+        document.querySelectorAll('#filterPills .pill').forEach(b => b.classList.toggle('active', b === btn));
+        renderGrid();
+      });
+    });
+  }
+
+  function getPlayerRoster() {
+    const seen = new Set();
+    const out = [];
+    const add = (raw) => {
+      const name = String(raw || '').trim();
+      if (!name) return;
+      const key = name.toLowerCase();
+      if (!seen.has(key)) { seen.add(key); out.push(name); }
+    };
+    for (const n of (DATA.player_roster || [])) add(n);
+    for (const n of Object.values(state.overrides.uuid_aliases || {})) add(n);
+    return out;
+  }
+
+  function renderFilterSelects() {
+    const saves = DATA.saves || [];
+    const versions = Array.from(new Set(saves.map(s => s.mc_version).filter(Boolean))).sort();
+    const modeDefaults = ['生存', '创造', '极限', '冒险', '旁观'];
+    const modes = Array.from(new Set([...modeDefaults, ...saves.map(s => s.game_mode).filter(Boolean)]));
+    const roster = getPlayerRoster();
+
+    if (state.versionFilter !== 'all' && !versions.includes(state.versionFilter)) state.versionFilter = 'all';
+    if (state.modeFilter !== 'all' && !modes.includes(state.modeFilter)) state.modeFilter = 'all';
+    if (state.playerFilter !== 'all' && !roster.some(n => n.toLowerCase() === state.playerFilter.toLowerCase())) {
+      state.playerFilter = 'all';
+    }
+
+    const syncSelectOptions = (sel, firstLabel, items, curVal) => {
+      if (!sel) return;
+      const desired = JSON.stringify(items);
+      if (sel.dataset.optsKey !== desired) {
+        sel.innerHTML = `<option value="all">${esc(firstLabel)}</option>` + items.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+        sel.dataset.optsKey = desired;
+      }
+      sel.value = curVal;
+    };
+
+    syncSelectOptions(document.getElementById('versionFilter'), '全部版本', versions, state.versionFilter);
+    syncSelectOptions(document.getElementById('modeFilter'), '全部模式', modes, state.modeFilter);
+    syncSelectOptions(document.getElementById('playerFilter'), '全部玩家', roster, state.playerFilter);
+    const sSel = document.getElementById('sortSelect');
+    if (sSel) sSel.value = state.sortBy;
+
+    const resetBtn = document.getElementById('resetFiltersBtn');
+    if (resetBtn) {
+      const hasAny = state.filter !== 'all' || state.versionFilter !== 'all' || state.modeFilter !== 'all'
+        || state.playerFilter !== 'all' || state.query.trim() !== '' || state.sortBy !== 'newest';
+      resetBtn.style.display = hasAny ? 'inline-flex' : 'none';
+    }
+  }
+
+  function matchSave(s) {
+    if (state.filter !== 'all' && s.category !== state.filter) return false;
+    if (state.versionFilter !== 'all' && s.mc_version !== state.versionFilter) return false;
+    if (state.modeFilter !== 'all' && s.game_mode !== state.modeFilter) return false;
+    if (state.playerFilter !== 'all') {
+      const target = state.playerFilter.toLowerCase();
+      const hasPlayer = (s.players || []).some(p => !p.is_bot && String(p.name || '').toLowerCase() === target);
+      if (!hasPlayer) return false;
+    }
+    const q = state.query.trim().toLowerCase();
+    if (!q) return true;
+    const hay = [
+      s.id, s.level_name, s.category, s.note || '', s.mc_version, s.game_mode, s.seed, s.readme || '',
+      ...(s.players || []).map(p => `${p.name} ${p.uuid}`)
+    ].join(' ').toLowerCase();
+    return hay.includes(q);
+  }
+
+  function sortSaves(list) {
+    const arr = list.slice();
+    if (state.sortBy === 'last_played') {
+      arr.sort((a, b) => (b.last_played_ms || 0) - (a.last_played_ms || 0));
+    } else if (state.sortBy === 'playtime') {
+      arr.sort((a, b) => (b.playtime_hours || 0) - (a.playtime_hours || 0));
+    } else if (state.sortBy === 'size') {
+      arr.sort((a, b) => (b.size_mb || 0) - (a.size_mb || 0));
+    } else if (state.sortBy === 'index') {
+      arr.sort((a, b) => {
+        const na = parseInt(a.index, 10);
+        const nb = parseInt(b.index, 10);
+        if (!Number.isNaN(na) && !Number.isNaN(nb) && na !== nb) return na - nb;
+        return String(a.id || '').localeCompare(String(b.id || ''));
+      });
+    } else {
+      arr.sort((a, b) => {
+        const ta = a.imported_at_ms || 0;
+        const tb = b.imported_at_ms || 0;
+        if (tb !== ta) return tb - ta;
+        const na = parseInt(a.index, 10);
+        const nb = parseInt(b.index, 10);
+        const aHas = !Number.isNaN(na);
+        const bHas = !Number.isNaN(nb);
+        if (aHas && bHas && na !== nb) return nb - na;
+        if (aHas !== bHas) return bHas ? 1 : -1;
+        return String(b.id || '').localeCompare(String(a.id || ''));
+      });
+    }
+    return arr;
+  }
+
+  function renderGrid() {
+    renderFilterSelects();
+    const grid = document.getElementById('cardsGrid');
+    const filtered = sortSaves((DATA.saves || []).filter(matchSave));
+    document.getElementById('emptyState').style.display = filtered.length ? 'none' : 'block';
+
+    grid.innerHTML = filtered.map(s => {
+      const cover = (s.views || [])[0] || null;
+      const realPlayers = (s.players || []).filter(p => !p.is_bot);
+      const botCount = (s.players || []).filter(p => p.is_bot).length;
+      const maps = s.maps || [];
+      const totalShulkers = (s.players || []).reduce((a, p) => a + (p.shulker_count || 0), 0);
+
+      const playerChips = realPlayers.slice(0, 3).map(p => {
+        const hrs = p.stats?.play_time_hours ? `<small>${Math.round(p.stats.play_time_hours)}h</small>` : '';
+        return `<span class="player-chip">${esc(p.name)}${hrs}</span>`;
+      }).join('') + (realPlayers.length > 3 ? `<span class="muted-note">+${realPlayers.length - 3}</span>` : '')
+        + (botCount ? `<span class="muted-note">+${botCount}假人</span>` : (!realPlayers.length ? `<span class="muted-note">无真人记录</span>` : ''));
+
+      return `
+        <article class="card" data-save-id="${esc(s.id)}">
+          <div class="card-media">
+            ${cover ? `<img src="${esc(cover.file)}" alt="${esc(s.level_name)}" loading="lazy" />` : `<div class="no-img">暂无预览图</div>`}
+            <div class="overlay-tl">
+              <span class="chip-dark chip-idx">#${esc(s.index)}</span>
+              ${maps.length ? `<span class="chip-dark">${maps.length} 张交互地图</span>` : (cover ? `<span class="chip-dark">${esc(cover.dim_label)}</span>` : '')}
+            </div>
+            ${s.icon_file ? `<div class="overlay-tr"><img src="${esc(s.icon_file)}" class="save-icon" alt="" /></div>` : ''}
+            ${cover ? `
+            <div class="overlay-bl">
+              <span class="chip-dark">(${cover.center[0]}, ${cover.center[1]})</span>
+              ${totalShulkers ? `<span class="chip-dark">潜影盒 ×${totalShulkers}</span>` : ''}
+            </div>` : ''}
+          </div>
+          <div class="card-body">
+            <div class="card-head">
+              <div class="card-head-text">
+                <h3 class="card-title">${esc(s.level_name)}</h3>
+                <div class="card-sub">${esc(s.id)}</div>
+              </div>
+              <button class="card-del-btn" data-delete-id="${esc(s.id)}" title="软删除：移至 delete 文件夹">删除</button>
+            </div>
+            <div class="tags">
+              <span class="tag cat-pill ${catTagClass(s.category)}">${esc(s.category || '未分类')}</span>
+              <span class="tag tag-sky">${esc(s.mc_version)}</span>
+              <span class="tag ${s.game_mode==='生存'?'tag-green':'tag-muted'}">${esc(s.game_mode)}</span>
+              ${s.layout === '26.2+' ? '<span class="tag tag-purple">26.2</span>' : ''}
+              ${s.layout === 'legacy_mcregion' ? '<span class="tag tag-amber">2011 .mcr</span>' : ''}
+            </div>
+            ${s.note ? `<div class="note-snippet">📝 ${esc(s.note)}</div>` : ''}
+            <div class="meta-row">
+              <div class="meta-cell"><div class="k">世界时长</div><div class="v">${s.playtime_hours} h</div></div>
+              <div class="meta-cell"><div class="k">体积</div><div class="v">${esc(formatSize(s.size_mb))}</div></div>
+              <div class="meta-cell"><div class="k">最后游玩</div><div class="v">${esc((s.last_played || '未知').slice(0,10))}</div></div>
+            </div>
+            <div class="card-footer">
+              ${playerChips}
+              ${s.seed ? `<button class="seed-btn" data-seed="${esc(s.seed)}" title="点击复制种子">种子 ${esc(s.seed.slice(0,8))}…</button>` : ''}
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('.card').forEach(el => {
+      el.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('.card-del-btn');
+        if (delBtn) { e.stopPropagation(); openDeleteConfirm(delBtn.dataset.deleteId); return; }
+        const seedBtn = e.target.closest('.seed-btn');
+        if (seedBtn) { e.stopPropagation(); copyText(seedBtn.dataset.seed, '世界种子'); return; }
+        openModal(el.dataset.saveId);
+      });
+    });
+  }
+
+  function renderAll() {
+    renderHeaderAndKPIs();
+    renderGrid();
+    if (document.getElementById('modalBackdrop').classList.contains('open') && state.currentSave) {
+      updateModalHeader();
+      renderModalBody();
+    }
+  }
+
+  function updateModalHeader() {
+    const s = state.currentSave;
+    document.getElementById('modalTitle').innerHTML = `#${esc(s.index)} ${esc(s.level_name)} <span class="tag cat-pill ${catTagClass(s.category)}">${esc(s.category)}</span>`;
+    document.getElementById('modalSub').textContent = `${s.id} · MC ${s.mc_version} · ${s.game_mode} · ${formatSize(s.size_mb)}`;
+    const icon = document.getElementById('modalIcon');
+    if (s.icon_file) { icon.src = s.icon_file; icon.style.display = 'block'; } else { icon.style.display = 'none'; }
+  }
+
+  function openModal(saveId) {
+    const s = (DATA.saves || []).find(x => x.id === saveId);
+    if (!s) return;
+    state.currentSave = s;
+    state.currentTab = 'map';
+    state.currentMapKey = (s.maps && s.maps.length) ? s.maps[0].key : null;
+    state.currentPlayerIdx = 0;
+    state.showBots = false;
+    state.pendingFlyTo = null;
+    updateModalHeader();
+    document.querySelectorAll('#modalTabs .tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'map'));
+    document.getElementById('modalBackdrop').classList.add('open');
+    renderModalBody();
+  }
+  function closeModal() {
+    hideTooltip();
+    closeShulker();
+    document.getElementById('modalBackdrop').classList.remove('open');
+  }
+
+  /* ---- MC Tooltip Logic ---- */
+  const tooltipEl = document.getElementById('mcTooltip');
+  function buildTooltipHtml(it) {
+    const hasCustom = !!it.custom_name;
+    const hasEnch = Array.isArray(it.enchants) && it.enchants.length > 0;
+    const titleClass = hasCustom ? 'custom' : (hasEnch ? 'enchanted' : '');
+    const mainTitle = hasCustom ? it.custom_name : it.name;
+    const lines = [`<div class="tt-title ${titleClass}">${esc(mainTitle)}</div>`];
+    if (hasCustom) lines.push(`<div class="tt-sub">${esc(it.name)}</div>`);
+    if (hasEnch) {
+      for (const e of it.enchants) lines.push(`<div class="tt-ench">${esc(e)}</div>`);
+    }
+    if (it.is_shulker) {
+      const nSlots = it.container_slots || 0;
+      lines.push(`<div class="tt-shulker-cta">${nSlots > 0 ? `点击打开 27 格潜影箱 (${nSlots}/27)` : '空潜影盒'}</div>`);
+      if (it.container_summary && it.container_summary.length) {
+        for (const s of it.container_summary.slice(0, 5)) {
+          lines.push(`<div class="tt-shulker-line">• ${esc(s.name)} ×${s.count}</div>`);
+        }
+        if (it.container_summary.length > 5) {
+          lines.push(`<div class="tt-sub">…等 ${it.container_summary.length} 种物品</div>`);
+        }
+      }
+    } else if (it.container_summary && it.container_summary.length) {
+      lines.push(`<div class="tt-shulker-cta">内含 ${it.container_slots || it.container_summary.length} 格物品：</div>`);
+      for (const s of it.container_summary.slice(0, 5)) {
+        lines.push(`<div class="tt-shulker-line">• ${esc(s.name)} ×${s.count}</div>`);
+      }
+    }
+    const slotTxt = (typeof it.slot === 'number') ? ` · Slot #${it.slot}` : '';
+    lines.push(`<div class="tt-meta">${esc(it.id)}${slotTxt}</div>`);
+    return lines.join('');
+  }
+  function showTooltip(ev, it) {
+    tooltipEl.innerHTML = buildTooltipHtml(it);
+    tooltipEl.style.display = 'block';
+    positionTooltip(ev);
+  }
+  function positionTooltip(ev) {
+    const pad = 16;
+    const rect = tooltipEl.getBoundingClientRect();
+    let x = ev.clientX + 14;
+    let y = ev.clientY - 10;
+    if (x + rect.width + pad > window.innerWidth) x = ev.clientX - rect.width - 14;
+    if (y + rect.height + pad > window.innerHeight) y = window.innerHeight - rect.height - pad;
+    if (y < pad) y = pad;
+    if (x < pad) x = pad;
+    tooltipEl.style.left = x + 'px';
+    tooltipEl.style.top = y + 'px';
+  }
+  function hideTooltip() {
+    tooltipEl.style.display = 'none';
+  }
+
+  /* ---- MC Slot Rendering ---- */
+  function renderMcSlot(it, opts = {}) {
+    const placeholder = opts.placeholder || '';
+    if (!it) {
+      return `<div class="mc-slot">${placeholder ? `<span class="mc-slot-placeholder">${esc(placeholder)}</span>` : ''}</div>`;
+    }
+    const sid = shortId(it.id);
+    const hasIcon = ICON_SET.has(sid);
+    const hasEnch = Array.isArray(it.enchants) && it.enchants.length > 0;
+    const isShulker = !!it.is_shulker;
+    const uid = `slot_${SLOT_ITEM_REGISTRY.size}`;
+    SLOT_ITEM_REGISTRY.set(uid, it);
+
+    const imgHtml = hasIcon
+      ? `<img class="mc-item-img" src="icons/${esc(sid)}.png" alt="${esc(it.name)}" />`
+      : `<div class="mc-item-fallback">${esc(it.name.slice(0, 4))}</div>`;
+    const glintHtml = hasEnch ? `<div class="mc-enchant-glint"></div>` : '';
+    const countHtml = (it.count && it.count > 1) ? `<span class="mc-count">${it.count}</span>` : '';
+    const shulkerBadge = isShulker
+      ? `<span class="mc-shulker-badge">${it.container_slots || 0}/27</span>` : '';
+
+    return `<div class="mc-slot filled ${isShulker ? 'shulker' : ''}" data-slot-uid="${uid}">${imgHtml}${glintHtml}${shulkerBadge}${countHtml}</div>`;
+  }
+
+  function bindMcSlotEvents(root) {
+    root.querySelectorAll('.mc-slot.filled[data-slot-uid]').forEach(el => {
+      const it = SLOT_ITEM_REGISTRY.get(el.dataset.slotUid);
+      if (!it) return;
+      el.addEventListener('mouseenter', ev => showTooltip(ev, it));
+      el.addEventListener('mousemove', ev => positionTooltip(ev));
+      el.addEventListener('mouseleave', hideTooltip);
+      if (it.is_shulker) {
+        el.addEventListener('click', ev => {
+          ev.stopPropagation();
+          hideTooltip();
+          openShulkerPopup(it);
+        });
+      }
+    });
+  }
+
+  /* ---- Shulker Box 27-Slot Popup ---- */
+  function openShulkerPopup(shulkerItem) {
+    const sid = shortId(shulkerItem.id);
+    const iconEl = document.getElementById('shulkerIcon');
+    if (ICON_SET.has(sid)) {
+      iconEl.src = `icons/${sid}.png`;
+      iconEl.style.display = 'block';
+    } else {
+      iconEl.style.display = 'none';
+    }
+    const title = shulkerItem.custom_name
+      ? `${shulkerItem.custom_name} (${shulkerItem.name})`
+      : shulkerItem.name;
+    document.getElementById('shulkerTitle').textContent = `${title} · ${shulkerItem.container_slots || 0}/27`;
+
+    const slotMap = new Map();
+    for (const sub of (shulkerItem.container_items || [])) {
+      if (typeof sub.slot === 'number' && sub.slot >= 0 && sub.slot < 27) {
+        slotMap.set(sub.slot, sub);
+      }
+    }
+    const grid = document.getElementById('shulkerGrid');
+    let html = '';
+    for (let i = 0; i < 27; i++) {
+      html += renderMcSlot(slotMap.get(i) || null);
+    }
+    grid.innerHTML = html;
+    bindMcSlotEvents(grid);
+    document.getElementById('shulkerBackdrop').classList.add('open');
+  }
+  function closeShulker() {
+    hideTooltip();
+    document.getElementById('shulkerBackdrop').classList.remove('open');
+  }
+
+  /* ---- Soft Delete Dialog Logic ---- */
+  function openDeleteConfirm(saveId) {
+    const s = (DATA.saves || []).find(x => x.id === saveId);
+    if (!s) return;
+    state.pendingDeleteSave = s;
+    state.deleting = false;
+    document.getElementById('delTargetName').textContent = `#${s.index} ${s.level_name}`;
+    document.getElementById('delTargetMeta').textContent = `目录：${s.id} · 体积：${formatSize(s.size_mb || 0)}`;
+    document.getElementById('delTargetDest').textContent = `移动目标：${state.deleteDir}\\${s.id}`;
+
+    const sizeWarn = document.getElementById('delSizeWarn');
+    if (!state.sameDrive && (s.size_mb || 0) >= 200) {
+      sizeWarn.textContent = `该存档体积较大（${formatSize(s.size_mb)}），跨盘移动可能需要几十秒，请耐心等待不要关闭页面。`;
+      sizeWarn.style.display = 'block';
+    } else {
+      sizeWarn.style.display = 'none';
+    }
+
+    const offWarn = document.getElementById('delOfflineWarn');
+    const confirmBtn = document.getElementById('delConfirmBtn');
+    const cancelBtn = document.getElementById('delCancelBtn');
+    const errBox = document.getElementById('delErrorBox');
+    errBox.style.display = 'none';
+    errBox.textContent = '';
+    cancelBtn.disabled = false;
+    confirmBtn.textContent = '确认移至 delete';
+
+    if (!state.serverLive) {
+      offWarn.textContent = '当前为纯离线静态模式，无法直接移动本地文件夹，请双击 start.bat 启动本地服务后再删除。';
+      offWarn.style.display = 'block';
+      confirmBtn.disabled = true;
+    } else {
+      offWarn.style.display = 'none';
+      confirmBtn.disabled = false;
+    }
+
+    document.getElementById('deleteConfirmBackdrop').classList.add('open');
+  }
+
+  function closeDeleteConfirm() {
+    if (state.deleting) return;
+    state.pendingDeleteSave = null;
+    document.getElementById('deleteConfirmBackdrop').classList.remove('open');
+  }
+
+  async function executeSoftDelete() {
+    const s = state.pendingDeleteSave;
+    if (!s || state.deleting || !state.serverLive) return;
+    const confirmBtn = document.getElementById('delConfirmBtn');
+    const cancelBtn = document.getElementById('delCancelBtn');
+    const errBox = document.getElementById('delErrorBox');
+
+    state.deleting = true;
+    confirmBtn.disabled = true;
+    cancelBtn.disabled = true;
+    confirmBtn.textContent = '正在移动存档…';
+    errBox.style.display = 'none';
+    errBox.textContent = '';
+
+    try {
+      const r = await fetch('/api/saves/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ save_id: s.id }),
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok || !res.ok) {
+        throw new Error(res.error || `HTTP ${r.status}`);
+      }
+      if (res.data) {
+        DATA = res.data;
+        ICON_SET = new Set(DATA.icons || []);
+      }
+      if (state.currentSave && state.currentSave.id === s.id) {
+        closeModal();
+        state.currentSave = null;
+      }
+      state.deleting = false;
+      closeDeleteConfirm();
+      renderAll();
+      showToast(`已移至 delete/${res.moved_name || s.id}`);
+    } catch (e) {
+      state.deleting = false;
+      errBox.textContent = `软删除失败：${e.message || e}`;
+      errBox.style.display = 'block';
+      confirmBtn.disabled = false;
+      cancelBtn.disabled = false;
+      confirmBtn.textContent = '确认移至 delete';
+    }
+  }
+
+  /* ---- Map flyTo Bridge ---- */
+  function sendFlyTo(x, z) {
+    const iframe = document.getElementById('mapFrame');
+    if (!iframe || !iframe.contentWindow) return;
+    iframe.contentWindow.postMessage({ type: 'flyTo', x: Number(x), z: Number(z) }, '*');
+  }
+
+  function jumpToMapCoord(dim, x, z) {
+    const s = state.currentSave;
+    if (!s || !s.maps || !s.maps.length) return;
+    // Pick exact dimension map (prefer nether_roof for nether)
+    const match = s.maps.find(m => m.dimension === dim && m.key === (dim === 'nether' ? 'nether_roof' : dim))
+      || s.maps.find(m => m.dimension === dim)
+      || s.maps[0];
+    const needSwitch = (state.currentTab !== 'map') || (state.currentMapKey !== match.key);
+    state.currentTab = 'map';
+    state.currentMapKey = match.key;
+    document.querySelectorAll('#modalTabs .tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'map'));
+    if (needSwitch) {
+      state.pendingFlyTo = { x, z };
+      renderModalBody();
+    } else {
+      sendFlyTo(x, z);
+    }
+  }
+
+  function renderModalBody() {
+    hideTooltip();
+    const s = state.currentSave;
+    const body = document.getElementById('modalBody');
+
+    if (state.currentTab === 'map') {
+      const maps = s.maps || [];
+      if (!maps.length) {
+        const cover = (s.views || [])[0];
+        body.innerHTML = cover ? `
+          <div class="map-stage-fallback"><img src="${esc(cover.file)}" id="fallbackImg" alt="${esc(cover.title)}" /></div>
+          <div class="muted-note" style="margin-top:8px;">${esc(cover.title)} · ${esc(cover.reason)}</div>
+        ` : '<div class="empty-state">该存档暂无地图预览。</div>';
+        const fi = document.getElementById('fallbackImg');
+        if (fi) fi.addEventListener('click', () => openLightbox(fi.src));
+        return;
+      }
+
+      const curMap = maps.find(m => m.key === state.currentMapKey) || maps[0];
+      state.currentMapKey = curMap.key;
+      const iframeSrc = `${curMap.url}?v=${curMap.render_ts || 1}`;
+
+      const dimPills = maps.map(m =>
+        `<button class="pill ${m.key === curMap.key ? 'active' : ''}" data-map-key="${esc(m.key)}">${esc(m.label)}</button>`
+      ).join('');
+
+      const coverageHtml = `<span class="coverage-badge full">热点区域 (${curMap.rendered_regions} 区域${curMap.clusters > 1 ? ` · ${curMap.clusters} 簇` : ''})</span>`;
+
+      // Group markers for sidebar
+      const groupOrder = ['世界出生点', '活跃热点', '玩家床位', '玩家位置'];
+      const grouped = new Map();
+      for (const m of (curMap.markers || [])) {
+        const g = m.group || '坐标';
+        if (!grouped.has(g)) grouped.set(g, []);
+        grouped.get(g).push(m);
+      }
+      const orderedGroups = [...groupOrder.filter(g => grouped.has(g)), ...Array.from(grouped.keys()).filter(g => !groupOrder.includes(g))];
+      const sidebarHtml = orderedGroups.length
+        ? orderedGroups.map(g => `
+            <div>
+              <div class="marker-group-title">${esc(g)} (${grouped.get(g).length})</div>
+              ${grouped.get(g).map(m => `
+                <div class="marker-item" data-fly-x="${m.x}" data-fly-z="${m.z}">
+                  <span class="marker-dot ${esc(m.kind)}"></span>
+                  <div class="marker-info">
+                    <div class="marker-label">
+                      <span>${esc(m.label)}</span>
+                      <button class="marker-tp" data-tp="${esc(`/tp @s ${m.x} ${m.y ?? '~'} ${m.z}`)}" title="复制 /tp">/tp</button>
+                    </div>
+                    <div class="marker-coord">(${m.x}, ${m.z})</div>
+                    ${m.detail ? `<div class="marker-desc">${esc(m.detail)}</div>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `).join('')
+        : '<div class="muted-note">当前维度暂无标点。</div>';
+
+      body.innerHTML = `
+        <div class="map-toolbar">
+          <div class="map-dim-pills">${dimPills}</div>
+          <div class="map-actions">
+            ${coverageHtml}
+            <a class="btn btn-sm" href="${esc(curMap.url)}" target="_blank" rel="noopener">↗ 全屏打开</a>
+          </div>
+        </div>
+        <div class="map-workspace">
+          <div class="map-iframe-wrap">
+            <iframe id="mapFrame" src="${esc(iframeSrc)}" title="${esc(curMap.label)} 交互地图"></iframe>
+          </div>
+          <aside class="map-sidebar">${sidebarHtml}</aside>
+        </div>
+      `;
+
+      const iframe = document.getElementById('mapFrame');
+      if (iframe && state.pendingFlyTo) {
+        const pt = state.pendingFlyTo;
+        state.pendingFlyTo = null;
+        iframe.addEventListener('load', () => {
+          setTimeout(() => sendFlyTo(pt.x, pt.z), 350);
+        }, { once: true });
+      }
+
+      body.querySelectorAll('[data-map-key]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.currentMapKey = btn.dataset.mapKey;
+          renderModalBody();
+        });
+      });
+
+      body.querySelectorAll('.marker-item').forEach(el => {
+        el.addEventListener('click', e => {
+          const tp = e.target.closest('.marker-tp');
+          if (tp) {
+            e.stopPropagation();
+            copyText(tp.dataset.tp, '传送指令');
+            return;
+          }
+          sendFlyTo(el.dataset.flyX, el.dataset.flyZ);
+        });
+      });
+      return;
+    }
+
+    if (state.currentTab === 'players') {
+      SLOT_ITEM_REGISTRY.clear();
+      const players = s.players || [];
+      if (!players.length) { body.innerHTML = '<div class="empty-state">未解析到玩家数据。</div>'; return; }
+      const realList = players.map((p, i) => ({ p, i })).filter(x => !x.p.is_bot);
+      const botList = players.map((p, i) => ({ p, i })).filter(x => x.p.is_bot);
+      const p = players[state.currentPlayerIdx] || players[0];
+
+      const renderPItem = ({ p: pl, i: idx }) => {
+        const srcBadge = pl.source === 'alias' ? '<span class="tag tag-amber">别名</span>'
+          : pl.source === 'online' ? '<span class="tag tag-green">正版</span>'
+          : pl.source === 'offline-match' ? '<span class="tag tag-sky">真名</span>'
+          : pl.source === 'offline-pcl2' ? '<span class="tag tag-purple">PCL2</span>'
+          : pl.source === 'local' ? '<span class="tag tag-amber">单人</span>'
+          : '<span class="tag tag-muted">假人/离线</span>';
+        const pt = pl.stats?.play_time_hours ? `${pl.stats.play_time_hours}h · ` : '';
+        return `
+          <div class="p-item ${idx===state.currentPlayerIdx?'active':''} ${pl.is_bot?'bot':''}" data-pidx="${idx}">
+            <div class="pname"><span>${esc(pl.name)}</span>${srcBadge}</div>
+            <div class="pmeta">${esc(pt)}${esc(pl.dim_label)} · ${pl.total_items} 件${pl.shulker_count ? ` · ${pl.shulker_count}盒` : ''}</div>
+          </div>`;
+      };
+
+      const listHtml = `
+        <div class="plist-section"><span>真人 / 主力账号 (${realList.length})</span></div>
+        ${realList.length ? realList.map(renderPItem).join('') : '<div class="muted-note" style="padding:4px 6px;">暂无</div>'}
+        ${botList.length ? `
+          <div class="plist-section">
+            <span>假人 / 挂机空号 (${botList.length})</span>
+            <button class="pill" id="toggleBotsBtn">${state.showBots ? '收起' : '展开'}</button>
+          </div>
+          ${state.showBots ? botList.map(renderPItem).join('') : ''}
+        ` : ''}
+      `;
+
+      // Map inventory & ender chest by exact MC Slot index
+      const invSlotMap = new Map();
+      for (const it of (p.inventory || [])) {
+        if (typeof it.slot === 'number') invSlotMap.set(it.slot, it);
+      }
+      const ecSlotMap = new Map();
+      for (const it of (p.ender_chest || [])) {
+        if (typeof it.slot === 'number') ecSlotMap.set(it.slot, it);
+      }
+
+      const eq = p.equipment || {};
+      const equipHtml = [
+        renderMcSlot(eq.head || null, { placeholder: '头盔' }),
+        renderMcSlot(eq.chest || null, { placeholder: '胸甲' }),
+        renderMcSlot(eq.legs || null, { placeholder: '护腿' }),
+        renderMcSlot(eq.feet || null, { placeholder: '靴子' }),
+        '<div class="mc-equip-gap"></div>',
+        renderMcSlot(eq.offhand || null, { placeholder: '副手' }),
+      ].join('');
+
+      let mainInvHtml = '';
+      for (let slot = 9; slot <= 35; slot++) {
+        mainInvHtml += renderMcSlot(invSlotMap.get(slot) || null);
+      }
+      let hotbarHtml = '';
+      for (let slot = 0; slot <= 8; slot++) {
+        hotbarHtml += renderMcSlot(invSlotMap.get(slot) || null);
+      }
+      let enderHtml = '';
+      for (let slot = 0; slot <= 26; slot++) {
+        enderHtml += renderMcSlot(ecSlotMap.get(slot) || null);
+      }
+
+      const canLocate = !!(p.pos && (s.maps || []).length);
+
+      body.innerHTML = `
+        <div class="players-layout">
+          <div class="player-list">${listHtml}</div>
+          <div class="p-detail">
+            <div class="p-card">
+              <h4>
+                <span style="font-size:15px;color:var(--text);font-weight:700;">${esc(p.name)}</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${canLocate ? `<button class="btn btn-primary btn-sm" id="locatePlayerBtn">🗺️ 地图定位</button>` : ''}
+                  ${p.uuid !== 'local-player' ? `<button class="btn btn-sm" id="aliasBtn">✎ 绑定真名</button>` : ''}
+                  <button class="seed-btn" id="copyUuidBtn">UUID: ${esc(p.uuid.slice(0,13))}…</button>
+                </div>
+              </h4>
+              <div class="stat-row">
+                <div class="stat-box"><div class="sk">最后维度/位置</div><div class="sv">${esc(p.dim_label)} ${p.pos ? `(${p.pos.join(', ')})` : '未知'}</div></div>
+                ${p.respawn ? `<div class="stat-box"><div class="sk">床/重生点</div><div class="sv">${esc(p.respawn.dim_label)} (${p.respawn.pos.join(', ')})</div></div>` : ''}
+                <div class="stat-box"><div class="sk">游玩时长</div><div class="sv">${p.stats?.play_time_hours ?? 0} h</div></div>
+                <div class="stat-box"><div class="sk">等级 / 生命</div><div class="sv">Lv.${p.xp_level ?? 0} / ❤${p.health ?? 0}</div></div>
+                <div class="stat-box"><div class="sk">进度 / 死亡 / 击杀</div><div class="sv">${p.advancements_done ?? 0} / ${p.stats?.deaths ?? 0} / ${p.stats?.mob_kills ?? 0}</div></div>
+                ${p.shulker_count ? `<div class="stat-box"><div class="sk">潜影盒</div><div class="sv">${p.shulker_count} 个（点击查看）</div></div>` : ''}
+              </div>
+            </div>
+
+            <div class="mc-gui-row">
+              <div class="mc-gui">
+                <div class="mc-gui-title"><span>装备与背包</span><span style="font-weight:500;font-size:11px;color:#555;">Slot 0~35</span></div>
+                <div class="mc-equip-row">${equipHtml}</div>
+                <div class="mc-gui-section-label">主背包 (Slot 9~35)</div>
+                <div class="mc-grid">${mainInvHtml}</div>
+                <div class="mc-hotbar-gap"></div>
+                <div class="mc-grid">${hotbarHtml}</div>
+              </div>
+
+              <div class="mc-gui">
+                <div class="mc-gui-title"><span>末影箱</span><span style="font-weight:500;font-size:11px;color:#555;">Slot 0~26</span></div>
+                <div class="mc-grid">${enderHtml}</div>
+              </div>
+            </div>
+            <div class="mc-hint-bar">
+              <span>💡 悬停任意格子查看原版黑底紫框 Tooltip</span>
+              <span>📦 点击任意潜影盒格子弹出 27 格内部窗口</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      bindMcSlotEvents(body);
+
+      body.querySelectorAll('[data-pidx]').forEach(el => {
+        el.addEventListener('click', () => {
+          state.currentPlayerIdx = Number(el.dataset.pidx);
+          renderModalBody();
+        });
+      });
+      const tb = document.getElementById('toggleBotsBtn');
+      if (tb) tb.addEventListener('click', () => { state.showBots = !state.showBots; renderModalBody(); });
+      const lp = document.getElementById('locatePlayerBtn');
+      if (lp && p.pos) lp.addEventListener('click', () => jumpToMapCoord(p.dimension, p.pos[0], p.pos[2]));
+      const cu = document.getElementById('copyUuidBtn');
+      if (cu) cu.addEventListener('click', () => copyText(p.uuid, 'UUID'));
+      const ab = document.getElementById('aliasBtn');
+      if (ab) ab.addEventListener('click', () => {
+        const next = prompt(
+          `为 UUID ${p.uuid} 绑定真名昵称（将在所有存档生效，留空取消）：`,
+          (p.name.startsWith('离线') || p.name.startsWith('PCL2')) ? '' : p.name
+        );
+        if (next === null) return;
+        const val = next.trim();
+        state.overrides.uuid_aliases = state.overrides.uuid_aliases || {};
+        if (val) state.overrides.uuid_aliases[p.uuid.toLowerCase()] = val;
+        else delete state.overrides.uuid_aliases[p.uuid.toLowerCase()];
+        persistOverrides(val ? `已绑定真名「${val}」` : '已清除别名');
+      });
+      return;
+    }
+
+    // Info / Classification Tab
+    const cats = allCategories();
+    const dimsHtml = Object.entries(s.dimensions || {}).map(([k, d]) =>
+      `<tr><th>${esc(d.label)}</th><td>${d.region_files_non_empty} / ${d.region_files_total} 个非空 region 文件 · ${d.size_mb} MB</td></tr>`
+    ).join('');
+    const gcaEntries = Object.entries(s.gca || {});
+    body.innerHTML = `
+      <div class="edit-panel">
+        <div style="font-weight:700;font-size:13.5px;">手动分类与备注（${state.serverLive ? '实时写入 user_overrides.json' : '暂存浏览器，可右上角导出 JSON'}）</div>
+        <div class="edit-row">
+          <label>存档分类</label>
+          <select id="catSelect">
+            ${cats.map(c => `<option value="${esc(c)}" ${s.category===c?'selected':''}>${esc(c)}</option>`).join('')}
+          </select>
+          <input type="text" id="newCatInput" placeholder="或输入自定义分类名…" style="width:185px;" />
+          <span class="muted-note">自动判定：${esc(s.auto_category || '')}</span>
+        </div>
+        <div>
+          <textarea id="noteInput" placeholder="记录这个存档是什么（例如：2025暑假主生存服、含4核铁机、和朋友一起联机）…">${esc(s.note || '')}</textarea>
+        </div>
+        <div class="edit-row">
+          <button class="btn btn-primary btn-sm" id="saveMetaBtn">保存分类与备注</button>
+        </div>
+      </div>
+      <table class="info-table">
+        <tr><th>目录名</th><td class="mono">${esc(s.id)}</td></tr>
+        <tr><th>游戏内名称</th><td>${esc(s.level_name)}</td></tr>
+        <tr><th>MC 版本 / DataVersion</th><td>${esc(s.mc_version)} ${s.data_version ? `(DV ${s.data_version})` : ''}</td></tr>
+        <tr><th>存档布局</th><td class="mono">${esc(s.layout)}</td></tr>
+        <tr><th>游戏模式</th><td>${esc(s.game_mode)}</td></tr>
+        <tr><th>世界种子</th><td class="mono">${esc(s.seed || '未知')} ${s.seed ? `<button class="seed-btn" id="infoCopySeed">复制</button>` : ''}</td></tr>
+        <tr><th>世界出生点</th><td class="mono">${s.spawn?.pos ? `(${s.spawn.pos.join(', ')})` : '未知'}</td></tr>
+        <tr><th>累计世界时长</th><td>${s.playtime_hours} 小时</td></tr>
+        <tr><th>最后游玩时间</th><td>${esc(s.last_played || '未知')}</td></tr>
+        <tr><th>存档总体积</th><td>${esc(formatSize(s.size_mb))}</td></tr>
+        ${dimsHtml}
+        <tr><th>原始路径 (只读)</th><td class="mono">${esc(s.path)}</td></tr>
+      </table>
+      ${s.readme ? `<div style="margin-top:16px;"><h4 style="margin:0 0 8px;font-size:14px;">存档日志 (readme.txt)</h4><pre class="readme-box">${esc(s.readme)}</pre></div>` : ''}
+      ${gcaEntries.length ? `<div style="margin-top:16px;"><h4 style="margin:0 0 8px;font-size:14px;">Carpet / GCA 配置数据</h4><pre class="readme-box">${esc(JSON.stringify(s.gca, null, 2))}</pre></div>` : ''}
+    `;
+    const sm = document.getElementById('saveMetaBtn');
+    if (sm) sm.addEventListener('click', () => {
+      const custom = document.getElementById('newCatInput').value.trim();
+      const cat = custom || document.getElementById('catSelect').value;
+      const note = document.getElementById('noteInput').value.trim();
+      state.overrides.saves = state.overrides.saves || {};
+      state.overrides.saves[s.id] = { ...(state.overrides.saves[s.id] || {}), category: cat, note };
+      persistOverrides('分类与备注已保存');
+    });
+    const cs = document.getElementById('infoCopySeed');
+    if (cs) cs.addEventListener('click', () => copyText(s.seed, '世界种子'));
+  }
+
+  function openLightbox(src) {
+    document.getElementById('lightboxImg').src = src;
+    document.getElementById('lightbox').classList.add('open');
+  }
+
+  /* ---- Save Import Dialog (Cold-backup copy-only) ---- */
+  function setImportError(msg) {
+    const box = document.getElementById('importErrorBox');
+    if (msg) { box.textContent = msg; box.style.display = 'block'; }
+    else { box.textContent = ''; box.style.display = 'none'; }
+  }
+
+  function setImportControlsLocked(locked) {
+    document.getElementById('importCloseBtn').disabled = locked;
+    document.getElementById('importCancelBtn').disabled = locked;
+    document.getElementById('importPickBtn').disabled = locked;
+    document.getElementById('importScanBtn').disabled = locked;
+  }
+
+  async function syncRunningImportStatus() {
+    try {
+      const r = await fetch('/api/import/status', { cache: 'no-store' });
+      if (!r.ok) return;
+      const body = await r.json();
+      if (body.job && body.job.status === 'running') {
+        state.importRunning = true;
+        state.importJob = body.job;
+        state.importPollErrors = 0;
+        setImportControlsLocked(true);
+        renderImportCandidates();
+        pollImportStatus();
+      }
+    } catch (e) {}
+  }
+
+  async function openImportDialog() {
+    if (!state.serverLive) {
+      showToast('请先启动本地服务（start.bat）再导入存档');
+      return;
+    }
+    setImportError('');
+    if (!state.importRunning) {
+      await syncRunningImportStatus();
+    }
+    if (!state.importRunning && !state.importJob) {
+      state.importCandidates = [];
+      renderImportCandidates();
+    }
+    document.getElementById('importBackdrop').classList.add('open');
+  }
+
+  function closeImportDialog() {
+    if (state.importRunning) return;
+    document.getElementById('importBackdrop').classList.remove('open');
+  }
+
+  function renderImportCandidates() {
+    const list = document.getElementById('importList');
+    const bar = document.getElementById('importSelectionBar');
+    const sum = document.getElementById('importSummaryText');
+    const startBtn = document.getElementById('importStartBtn');
+    const resetBtn = document.getElementById('importResetBtn');
+    const hint = document.getElementById('importFooterHint');
+
+    if (state.importJob) {
+      bar.style.display = 'none';
+      const job = state.importJob;
+      const stageLabels = {
+        pending: '等待中', copying: '复制中', parsing: '解析 NBT',
+        rendering: '渲染 2D 地图', icons: '提取图标', saving: '更新数据',
+        done: '已完成', failed: '已失败（回滚）',
+      };
+      list.innerHTML = (job.items || []).map(it => {
+        const cls = it.stage === 'done' ? 'done' : (it.stage === 'failed' ? 'failed' : '');
+        const badgeCls = it.stage === 'done' ? 'done' : (it.stage === 'failed' ? 'failed' : (it.stage === 'pending' ? '' : 'active'));
+        return `
+          <div class="import-row ${cls}">
+            <div class="import-row-head" style="justify-content:space-between;">
+              <span class="import-row-title">${esc(it.target_name)}</span>
+              <span class="import-stage ${badgeCls}">${esc(stageLabels[it.stage] || it.stage)}</span>
+            </div>
+            <div class="import-row-meta">
+              <span>${esc(it.message || '')}</span>
+              ${it.error ? `<span style="color:var(--rose);">${esc(it.error)}</span>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+      if (job.status === 'running') {
+        hint.textContent = `导入进行中：${job.completed_count} / ${job.total_count}（请勿关闭窗口）`;
+        startBtn.disabled = true;
+        if (resetBtn) resetBtn.style.display = 'none';
+      } else {
+        hint.textContent = `导入结束：成功 ${job.success_count}，失败 ${job.failed_count}。`;
+        startBtn.disabled = true;
+        if (resetBtn) resetBtn.style.display = 'inline-flex';
+      }
+      return;
+    }
+
+    if (resetBtn) resetBtn.style.display = 'none';
+
+    const cands = state.importCandidates || [];
+    if (!cands.length) {
+      bar.style.display = 'none';
+      list.innerHTML = '';
+      startBtn.disabled = true;
+      hint.textContent = '请选择或扫描包含 level.dat 的文件夹。';
+      return;
+    }
+    const valid = cands.filter(c => !c.error);
+    const chosen = valid.filter(c => c.selected).length;
+    bar.style.display = 'flex';
+    sum.textContent = `共探测到 ${cands.length} 个世界，已勾选 ${chosen} 个`;
+    hint.textContent = chosen ? `将完整复制 ${chosen} 个存档至归档库并执行全量预览构建` : '请至少勾选一个存档';
+    startBtn.disabled = chosen === 0;
+
+    list.innerHTML = cands.map((c, idx) => `
+      <div class="import-row ${c.error ? 'failed' : (c.is_duplicate ? 'dup' : '')}">
+        <div class="import-row-head">
+          <input type="checkbox" data-imp-check="${idx}" ${c.selected ? 'checked' : ''} ${c.error ? 'disabled' : ''} />
+          <span class="import-row-title">${esc(c.level_name)}</span>
+          <span class="tag tag-sky">${esc(c.mc_version)}</span>
+          <span class="tag tag-muted">${esc(c.game_mode)}</span>
+          ${c.is_duplicate ? `<span class="tag tag-amber">疑似重复冷备份（与 ${esc(c.duplicate_of)} 相同）</span>` : ''}
+        </div>
+        <div class="import-row-meta">
+          <span>时长 ${c.playtime_hours} h</span>
+          <span>体积 ${esc(formatSize(c.size_mb || 0))}</span>
+          ${c.last_played ? `<span>最后游玩 ${esc(c.last_played)}</span>` : ''}
+          ${c.seed ? `<span class="mono">种子 ${esc(c.seed.slice(0, 12))}</span>` : ''}
+        </div>
+        ${c.error
+          ? `<div class="confirm-error">${esc(c.error)}</div>`
+          : `<div class="import-target-wrap"><span>归档目录名</span><input type="text" data-imp-target="${idx}" value="${esc(c.suggested_name)}" /></div>`}
+      </div>
+    `).join('');
+
+    list.querySelectorAll('[data-imp-check]').forEach(el => {
+      el.addEventListener('change', () => {
+        const i = Number(el.dataset.impCheck);
+        state.importCandidates[i].selected = el.checked;
+        renderImportCandidates();
+      });
+    });
+    list.querySelectorAll('[data-imp-target]').forEach(el => {
+      el.addEventListener('input', () => {
+        const i = Number(el.dataset.impTarget);
+        state.importCandidates[i].suggested_name = el.value;
+      });
+    });
+  }
+
+  async function scanImportPath(pathStr) {
+    setImportError('');
+    state.importJob = null;
+    const scanBtn = document.getElementById('importScanBtn');
+    scanBtn.disabled = true;
+    scanBtn.textContent = '扫描中…';
+    try {
+      const r = await fetch('/api/import/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: pathStr }),
+      });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error || '扫描失败');
+      document.getElementById('importPathInput').value = body.source_path || pathStr;
+      state.importCandidates = body.candidates || [];
+      if (!state.importCandidates.length) {
+        setImportError('未在该目录中探测到包含 level.dat 的有效 Minecraft 存档。');
+      }
+      renderImportCandidates();
+    } catch (e) {
+      setImportError(e.message || '扫描失败');
+    } finally {
+      scanBtn.disabled = false;
+      scanBtn.textContent = '扫描';
+    }
+  }
+
+  async function pickImportFolder() {
+    setImportError('');
+    const btn = document.getElementById('importPickBtn');
+    btn.disabled = true;
+    btn.textContent = '等待选择…';
+    try {
+      const r = await fetch('/api/import/pick-folder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error || '打开文件夹选择器失败');
+      if (!body.cancelled && body.path) {
+        document.getElementById('importPathInput').value = body.path;
+        await scanImportPath(body.path);
+      }
+    } catch (e) {
+      setImportError(e.message || '打开文件夹选择器失败');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '选择本机文件夹';
+    }
+  }
+
+  function pollImportStatus() {
+    clearTimeout(state.importPollTimer);
+    state.importPollTimer = setTimeout(async () => {
+      try {
+        const r = await fetch('/api/import/status', { cache: 'no-store' });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const body = await r.json();
+        state.importPollErrors = 0;
+        if (body.job) {
+          state.importJob = body.job;
+          renderImportCandidates();
+          if (body.job.status === 'running') {
+            pollImportStatus();
+            return;
+          }
+          state.importRunning = false;
+          setImportControlsLocked(false);
+          const dr = await fetch('/api/data', { cache: 'no-store' });
+          if (dr.ok) {
+            DATA = await dr.json();
+            ICON_SET = new Set(DATA.icons || []);
+            renderAll();
+          }
+          showToast(body.job.failed_count > 0 ? `导入结束（${body.job.success_count} 成功 / ${body.job.failed_count} 失败）` : `已导入 ${body.job.success_count} 个存档`);
+          return;
+        }
+      } catch (e) {
+        state.importPollErrors += 1;
+        if (state.importPollErrors >= 5) {
+          state.importRunning = false;
+          setImportControlsLocked(false);
+          setImportError('与本地服务连接中断，无法继续获取导入进度。请确认服务仍在运行后重试。');
+          return;
+        }
+      }
+      if (state.importRunning) pollImportStatus();
+    }, 800);
+  }
+
+  async function startImportJob() {
+    if (state.importRunning) return;
+    const items = (state.importCandidates || [])
+      .filter(c => c.selected && !c.error)
+      .map(c => ({ source_path: c.source_path, target_name: (c.suggested_name || '').trim() }));
+    if (!items.length) return;
+    setImportError('');
+    const startBtn = document.getElementById('importStartBtn');
+    startBtn.disabled = true;
+    try {
+      const r = await fetch('/api/import/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items }),
+      });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error || '启动导入失败');
+      state.importRunning = true;
+      state.importPollErrors = 0;
+      state.importJob = body.job;
+      setImportControlsLocked(true);
+      renderImportCandidates();
+      pollImportStatus();
+    } catch (e) {
+      startBtn.disabled = false;
+      setImportError(e.message || '启动导入失败');
+    }
+  }
+
+  document.getElementById('searchInput').addEventListener('input', e => { state.query = e.target.value; renderGrid(); });
+  document.getElementById('versionFilter').addEventListener('change', e => { state.versionFilter = e.target.value; renderGrid(); });
+  document.getElementById('modeFilter').addEventListener('change', e => { state.modeFilter = e.target.value; renderGrid(); });
+  document.getElementById('playerFilter').addEventListener('change', e => { state.playerFilter = e.target.value; renderGrid(); });
+  document.getElementById('sortSelect').addEventListener('change', e => { state.sortBy = e.target.value; renderGrid(); });
+  document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+    state.query = '';
+    state.filter = 'all';
+    state.versionFilter = 'all';
+    state.modeFilter = 'all';
+    state.playerFilter = 'all';
+    state.sortBy = 'newest';
+    document.getElementById('searchInput').value = '';
+    document.querySelectorAll('#filterPills .pill').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+    renderGrid();
+  });
+  document.getElementById('importBtn').addEventListener('click', openImportDialog);
+  document.getElementById('importCloseBtn').addEventListener('click', closeImportDialog);
+  document.getElementById('importCancelBtn').addEventListener('click', closeImportDialog);
+  document.getElementById('importResetBtn').addEventListener('click', () => {
+    if (state.importRunning) return;
+    state.importJob = null;
+    state.importCandidates = [];
+    setImportError('');
+    renderImportCandidates();
+  });
+  document.getElementById('importBackdrop').addEventListener('click', e => { if (e.target.id === 'importBackdrop') closeImportDialog(); });
+  document.getElementById('importPickBtn').addEventListener('click', pickImportFolder);
+  document.getElementById('importScanBtn').addEventListener('click', () => scanImportPath(document.getElementById('importPathInput').value));
+  document.getElementById('importPathInput').addEventListener('keydown', e => { if (e.key === 'Enter') scanImportPath(e.target.value); });
+  document.getElementById('importSelectAllBtn').addEventListener('click', () => {
+    state.importCandidates.forEach(c => { if (!c.error) c.selected = true; });
+    renderImportCandidates();
+  });
+  document.getElementById('importSelectNoneBtn').addEventListener('click', () => {
+    state.importCandidates.forEach(c => { c.selected = false; });
+    renderImportCandidates();
+  });
+  document.getElementById('importStartBtn').addEventListener('click', startImportJob);
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    const h = document.documentElement; h.dataset.theme = h.dataset.theme === 'dark' ? 'light' : 'dark';
+  });
+  document.getElementById('exportOverridesBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state.overrides, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'user_overrides.json'; a.click();
+    showToast('已导出 user_overrides.json');
+  });
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  document.getElementById('modalBackdrop').addEventListener('click', e => { if (e.target.id === 'modalBackdrop') closeModal(); });
+  document.getElementById('shulkerClose').addEventListener('click', closeShulker);
+  document.getElementById('shulkerBackdrop').addEventListener('click', e => { if (e.target.id === 'shulkerBackdrop') closeShulker(); });
+  document.getElementById('delCancelBtn').addEventListener('click', closeDeleteConfirm);
+  document.getElementById('delConfirmBtn').addEventListener('click', executeSoftDelete);
+  document.getElementById('deleteConfirmBackdrop').addEventListener('click', e => { if (e.target.id === 'deleteConfirmBackdrop') closeDeleteConfirm(); });
+  document.getElementById('lightbox').addEventListener('click', () => document.getElementById('lightbox').classList.remove('open'));
+  document.querySelectorAll('#modalTabs .tab').forEach(t => {
+    t.addEventListener('click', () => {
+      state.currentTab = t.dataset.tab;
+      document.querySelectorAll('#modalTabs .tab').forEach(x => x.classList.toggle('active', x === t));
+      renderModalBody();
+    });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (document.getElementById('importBackdrop').classList.contains('open')) {
+        if (!state.importRunning) closeImportDialog();
+        return;
+      }
+      if (document.getElementById('deleteConfirmBackdrop').classList.contains('open')) {
+        if (!state.deleting) closeDeleteConfirm();
+        return;
+      }
+      if (document.getElementById('shulkerBackdrop').classList.contains('open')) {
+        closeShulker();
+        return;
+      }
+      if (document.getElementById('lightbox').classList.contains('open')) {
+        document.getElementById('lightbox').classList.remove('open');
+        return;
+      }
+      closeModal();
+    }
+  });
+
+  renderAll();
+  detectServer();
+})();
+</script>
+</body>
+</html>
